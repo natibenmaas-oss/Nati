@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>חדר מדידה וירטואלי לפאות</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F1F4; --ink:#22202B; --muted:#6E6A78; --surface:#FFFFFF;
+  --accent:#4B3A6B; --accent-ink:#FFFFFF; --stage:#E4E1E8; --sil:#C9C4D1; --line:#DAD6DF;
+  --soft:#EEE9F6;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#17161C; --ink:#ECEAF0; --muted:#A29DAD; --surface:#221F2A;
+    --accent:#B7A3E0; --accent-ink:#17161C; --stage:#2B2834; --sil:#4A4556; --line:#36323F;
+    --soft:#2C2738;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17161C; --ink:#ECEAF0; --muted:#A29DAD; --surface:#221F2A;
+  --accent:#B7A3E0; --accent-ink:#17161C; --stage:#2B2834; --sil:#4A4556; --line:#36323F;
+  --soft:#2C2738;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+header h1{font-family:"Frank Ruhl Libre","David Libre",Georgia,serif;font-weight:700;font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0 6px}
+header p{margin:0 0 18px;color:var(--muted);max-width:62ch}
+h2{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:24px;margin:0 0 10px}
+.layout{display:grid;gap:20px}
+@media(min-width:860px){
+  .layout{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}
+  #tryon{position:sticky;top:12px}
+}
+[hidden]{display:none!important}
+.stage{position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:3/4;background:var(--stage);border-radius:22px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage img#photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;transform:scaleX(-1)}
+.fig{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:200/320;transform:translate(-50%,-50%);pointer-events:none}
+.fig svg{width:100%;height:100%;display:block;overflow:visible}
+.stage #wig{will-change:transform;transition:opacity .15s}
+.stage.hide-wig #wig{opacity:0}
+.hint{position:absolute;inset-inline:12px;bottom:12px;background:rgba(20,18,26,.72);color:#fff;font-size:14px;padding:8px 12px;border-radius:12px;text-align:center;pointer-events:none;transition:opacity .4s}
+.hint.gone{opacity:0}
+.nowon{max-width:440px;margin:10px auto 0;font-size:15px;text-align:center}
+.nowon b{font-weight:700}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px auto 0;max-width:440px}
+.btn{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:10px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{font-size:14px;padding:6px 12px;min-height:36px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,.card:focus-visible,.chip input:focus-visible+span,.sw input:focus-visible+span,input[type=range]:focus-visible,input[type=number]:focus-visible,.mini:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.paste{max-width:440px;margin:12px auto 0;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:15px}
+.paste b{display:block;margin-bottom:2px}
+.paste textarea{display:block;width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px dashed var(--accent);background:var(--bg);color:var(--ink);resize:none;text-align:center}
+.stage.drop{outline:3px dashed var(--accent);outline-offset:-6px}
+.camhelp{max-width:440px;margin:12px auto 0;background:var(--surface);border-radius:14px;padding:12px 14px;font-size:15px}
+.camhelp b{display:block;margin-bottom:4px}
+.sliders{max-width:440px;margin:12px auto 0;display:grid;gap:6px}
+.sliders label{display:grid;grid-template-columns:60px 1fr;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+
+.box{background:var(--surface);border-radius:18px;padding:16px;margin-bottom:20px}
+.box .lead{color:var(--muted);margin:0 0 12px;font-size:15px}
+.q{border:0;margin:0;padding:10px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0;padding-top:0}
+.q legend{font-weight:700;font-size:16px;padding:0;margin-bottom:6px}
+.q .sub{color:var(--muted);font-size:14px;margin:-4px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;cursor:pointer}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:15px;background:var(--bg)}
+.chip input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ok{color:var(--accent);font-weight:700}
+.inspo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inspo figure{position:relative;margin:0;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--stage)}
+.inspo figure img{width:100%;height:100%;object-fit:cover;display:block}
+.inspo figure button{position:absolute;top:2px;inset-inline-end:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(20,18,26,.75);color:#fff;font:inherit;font-size:14px;line-height:24px;padding:0;cursor:pointer}
+.sizerow{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sizerow input{font:inherit;width:96px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sizeout{font-size:15px}
+.gobar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.status{font-size:15px;color:var(--muted);margin:10px 0 0;min-height:1.5em}
+.status.err{color:var(--ink)}
+.dots::after{content:"";display:inline-block;width:1.2em;text-align:start;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+
+.result{display:grid;gap:16px}
+.facts{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:15px;display:grid;gap:3px}
+.facts .k{color:var(--muted)}
+.facts .style{margin-top:6px;font-size:16px}
+.look h3{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:20px;margin:0 0 8px}
+.looks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini{font:inherit;color:inherit;text-align:start;background:none;border:1px solid var(--line);border-radius:14px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.mini .pv{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--stage)}
+.mini .pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mini b{font-size:15px;display:block;line-height:1.3}
+.mini .meta{color:var(--muted);font-size:13px}
+.mini p{margin:2px 0 0;font-size:14px}
+.mini .try{color:var(--accent);font-weight:700;font-size:14px}
+.tip{font-size:15px;margin:0}
+
+.filters{display:grid;gap:8px;margin-bottom:12px}
+.filters .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.filters .lbl{font-size:14px;color:var(--muted);min-width:44px}
+.count{font-size:14px;color:var(--muted);margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:560px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.card{position:relative;font:inherit;color:inherit;text-align:start;background:var(--surface);border:2px solid transparent;border-radius:16px;padding:8px;cursor:pointer}
+.card[aria-pressed="true"]{border-color:var(--accent)}
+.card .thumb{background:var(--stage);border-radius:10px;aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden}
+.card .thumb svg{height:92%;width:auto;overflow:visible}
+.card b{display:block;margin-top:6px;font-size:15px;line-height:1.3}
+.card span{color:var(--muted);font-size:13px;display:block}
+.card .tag{position:absolute;top:12px;inset-inline-start:12px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;font-style:normal}
+.more{display:flex;justify-content:center;margin-top:12px}
+.detail{background:var(--surface);border-radius:18px;padding:16px;margin-top:16px}
+.detail h3{margin:0;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:22px}
+.detail .desc{color:var(--muted);margin:2px 0 12px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 6px;padding:0;border:0}
+.swatches legend{font-size:15px;color:var(--muted);margin-bottom:6px;padding:0}
+.sw{position:relative;cursor:pointer}
+.sw input{position:absolute;opacity:0}
+.sw span{display:block;width:34px;height:34px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.sw input:checked+span{box-shadow:0 0 0 2px var(--accent)}
+.colorname{font-size:15px;margin:0 0 14px}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.price{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:26px;font-weight:700}
+.privacy{font-size:14px;color:var(--muted);margin-top:14px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,160px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;transition:transform .3s;max-width:calc(100% - 32px);text-align:center}
+.toast{visibility:hidden}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>חדר מדידה וירטואלי</h1>
+    <p>מצטלמים, עונים על כמה שאלות קצרות, והסטייליסטית החכמה בוחרת עבורך מתוך 100 פאות את מה שהכי מחמיא לך, בכמה סגנונות. כל המלצה מוצגת על התמונה שלך.</p>
+  </header>
+
+  <div class="layout">
+    <section aria-label="אזור ההדמיה" id="tryon">
+      <div class="stage" id="stage">
+        <img id="photo" alt="התמונה שלך">
+        <video id="video" playsinline muted autoplay></video>
+        <svg id="head" class="fig" viewBox="0 0 200 320" aria-hidden="true">
+          <path d="M14,320 C18,272 58,254 84,246 L84,196 L116,196 L116,246 C142,254 182,272 186,320 Z" fill="var(--sil)"/>
+          <ellipse cx="56" cy="138" rx="7" ry="13" fill="var(--sil)"/>
+          <ellipse cx="144" cy="138" rx="7" ry="13" fill="var(--sil)"/>
+          <ellipse cx="100" cy="132" rx="44" ry="58" fill="var(--sil)"/>
+        </svg>
+        <div id="wig" class="fig"></div>
+        <div class="hint" id="hint">גררי את הפאה למקום. בשתי אצבעות אפשר להגדיל ולסובב.</div>
+      </div>
+      <p class="nowon" id="nowOn"></p>
+
+      <div class="actions">
+        <label class="btn primary">צילום סלפי
+          <input class="sr" type="file" accept="image/*" capture="user" id="selfieIn">
+        </label>
+        <label class="btn">העלאה מהגלריה
+          <input class="sr" type="file" accept="image/*" id="gal">
+        </label>
+        <button class="btn" id="openCam" type="button">מצלמה חיה</button>
+        <button class="btn primary" id="shoot" type="button" hidden>צילום</button>
+        <button class="btn" id="closeCam" type="button" hidden>ביטול</button>
+      </div>
+      <div class="paste" id="pasteBox">
+        <b>הכפתורים לא פותחים כלום?</b>
+        פתחי את התמונה בגלריה, לחצי "העתקה", ואז לחיצה ארוכה בתיבה כאן ו"הדבקה".
+        <textarea id="pasteIn" rows="1" placeholder="לחיצה ארוכה כאן ← הדבקה" aria-label="הדבקת תמונה"></textarea>
+      </div>
+      <div class="camhelp" id="camhelp" hidden>
+        <b>המצלמה החיה חסומה בחלון הזה</b>
+        לחצי על "צילום סלפי": הכפתור פותח את מצלמת הטלפון ישירות ולא תלוי בחסימה הזו.
+      </div>
+      <div class="actions">
+        <button class="btn small" id="auto" type="button">התאמה אוטומטית</button>
+        <button class="btn small" id="compare" type="button">החזיקי להשוואה</button>
+        <button class="btn small" id="flip" type="button">היפוך</button>
+        <button class="btn small" id="reset" type="button">איפוס</button>
+      </div>
+      <div class="sliders">
+        <label>גודל <input type="range" id="size" min="40" max="220" value="100"></label>
+        <label>סיבוב <input type="range" id="rot" min="-35" max="35" value="0"></label>
+      </div>
+    </section>
+
+    <section aria-label="שאלון, המלצות וקולקציה">
+      <div class="box" id="quiz">
+        <h2>השאלון</h2>
+        <p class="lead" id="photoState">קודם צלמי סלפי מלפנים, באור טוב, עם השיער אסוף לאחור. אחר כך סמני מה שמתאים לך. כל השאלות לא חובה.</p>
+        <div id="qs"></div>
+
+        <fieldset class="q">
+          <legend>תמונות השראה</legend>
+          <p class="sub">פאות או תסרוקות שאהבת. הסטייליסטית תחפש את מה שהכי דומה להן ומחמיא לך.</p>
+          <div class="inspo" id="inspo">
+            <label class="btn small" id="inspoAdd">הוספת תמונה
+              <input class="sr" type="file" accept="image/jpeg,image/png,image/webp,image/gif" id="inspoIn" multiple>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="q">
+          <legend>היקף ראש</legend>
+          <p class="sub">מודדים בסרט מדידה מקו השיער במצח, מעל האוזניים, ועד העורף.</p>
+          <div class="sizerow">
+            <input type="number" id="circ" inputmode="decimal" min="48" max="62" step="0.5" placeholder="ס״מ" aria-label="היקף ראש בסנטימטרים">
+            <span class="sizeout" id="sizeOut">בלי מדידה נמליץ על כיפה בינונית, המידה הנפוצה.</span>
+          </div>
+        </fieldset>
+
+        <div class="gobar">
+          <button class="btn primary" id="go" type="button">מצאי לי את הפאה המושלמת</button>
+          <button class="btn" id="stop" type="button" hidden>עצירה</button>
+        </div>
+        <p class="status" id="aiStatus" role="status"></p>
+      </div>
+
+      <div class="box" id="resultBox" hidden>
+        <h2>ההמלצות שלך</h2>
+        <div class="result" id="result"></div>
+      </div>
+
+      <div class="box">
+        <h2>הקולקציה</h2>
+        <div class="filters" id="filters"></div>
+        <p class="count" id="count"></p>
+        <div class="cards" id="cards"></div>
+        <div class="more"><button class="btn" id="moreBtn" type="button">הצגת עוד</button></div>
+
+        <div class="detail" aria-live="polite">
+          <h3 id="dName"></h3>
+          <p class="desc" id="dDesc"></p>
+          <fieldset class="swatches" id="swatches"><legend>גוונים זמינים לדגם הזה</legend></fieldset>
+          <p class="colorname" id="dColor"></p>
+          <div class="buy">
+            <span class="price" id="dPrice"></span>
+            <button class="btn primary" id="add" type="button">הוספה לסל</button>
+          </div>
+        </div>
+      </div>
+      <p class="privacy">ההדמיה נותנת תחושה של הסגנון והגוון. ההתאמה הסופית של המידה והקו נעשית מול צוות החנות. המדידה על התמונה נעשית במכשיר שלך בלבד. רק בלחיצה על "מצאי לי את הפאה המושלמת" התמונות נשלחות לניתוח, והן לא נשמרות בשרת.</p>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script type="module">
+import {LOOKS,COLORS,TEX,T,TMAP,WIGS,CAPS,QS,capFor} from "./catalog.js";
+(function(){
+/* ---------- catalog: 20 cuts x 5 shades = 100 wigs ---------- */
+const bySku=Object.fromEntries(WIGS.map(w=>[w.sku,w]));
+const wigFor=(tid,c)=>WIGS.find(w=>w.t.id===tid&&w.c===c);
+const wigName=w=>`${w.t.name}, ${COLORS[w.c].n}`;
+
+let cur=WIGS[37];
+let recommended=new Set();
+let uidN=0;
+
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);let r=n>>16,g=(n>>8)&255,b=n&255;
+  const t=amt<0?0:255,p=Math.abs(amt);
+  r=Math.round(r+(t-r)*p);g=Math.round(g+(t-g)*p);b=Math.round(b+(t-b)*p);
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+function hairSVG(t,hex){
+  const u="h"+(uidN++);
+  const L=t.pony?168:Math.round(110+t.cm*3.5),ox=t.ox,rx=200-ox;
+  const m=Math.min(170,L-20);
+  const hairline=t.bang==="straight"
+    ?"C138,106 126,114 110,110 C94,106 76,100 60,90"
+    :t.bang==="side"
+    ?"C136,84 124,80 110,88 C96,96 78,104 60,90"
+    :"C128,74 112,66 100,68 C88,66 72,74 60,90";
+  const d=`M${ox},${L} C${ox-4},${L-60} ${ox-10},120 ${ox+2},80 C${ox+10},30 60,12 100,12 C140,12 ${rx-10},30 ${rx-2},80 C${rx+10},120 ${rx+4},${L-60} ${rx},${L} Q${rx-14},${L+8} 146,${L-6} C152,${L-30} 150,${m} 146,140 C146,118 146,104 140,90 ${hairline} C54,104 54,118 54,140 C50,${m} 48,${L-30} 54,${L-6} Q${ox+14},${L+8} ${ox},${L} Z`;
+  let strands="";
+  [-44,-30,-16,-4,8,20,34,46].forEach((i,k)=>{
+    const c=k%2?shade(hex,.28):shade(hex,-.35);
+    strands+=`<path d="M${100+i*.25},14 C${100+i*.9},60 ${100+i*1.35},${L*.55} ${100+i*1.3},${L+6}" stroke="${c}" stroke-width="1.3" fill="none" opacity=".4"/>`;
+  });
+  const part=t.bang==="straight"?"":t.part==="side"
+    ?`<path d="M82,16 C80,36 80,52 82,70" stroke="${shade(hex,-.45)}" stroke-width="1.4" fill="none" opacity=".7"/>`
+    :`<path d="M100,14 C100,34 101,52 100,68" stroke="${shade(hex,-.45)}" stroke-width="1.4" fill="none" opacity=".7"/>`;
+  let tail="";
+  if(t.pony){
+    const TL=Math.round(110+t.cm*3.5);
+    tail=`<path d="M136,58 C176,66 188,116 180,176 C174,220 176,${TL-30} 164,${TL} C150,${TL-26} 160,210 160,170 C160,124 154,94 130,78 Z" fill="url(#${u}g)"/>
+    <path d="M150,70 C172,100 176,150 168,${TL-20}" stroke="${shade(hex,.25)}" stroke-width="1.3" fill="none" opacity=".4"/>
+    <ellipse cx="140" cy="68" rx="8" ry="10" fill="${shade(hex,-.5)}"/>`;
+  }
+  const wf=[null,["0.01 0.045",12],["0.022 0.09",18]][t.wave];
+  const filt=wf?`<filter id="${u}w" x="-15%" y="-5%" width="130%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="${wf[0]}" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="${wf[1]}"/></filter>`:"";
+  return `<svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${shade(hex,.2)}"/><stop offset=".35" stop-color="${hex}"/><stop offset="1" stop-color="${shade(hex,-.28)}"/>
+    </linearGradient>
+    <clipPath id="${u}c"><path d="${d}"/></clipPath>${filt}
+  </defs>
+  <g ${wf?`filter="url(#${u}w)"`:""}>
+    <path d="${d}" fill="url(#${u}g)"/>
+    <g clip-path="url(#${u}c)">${strands}${part}
+      <ellipse cx="78" cy="46" rx="32" ry="12" fill="#fff" opacity=".13" transform="rotate(-22 78 46)"/>
+    </g>${tail}
+  </g></svg>`;
+}
+const wigSVG=w=>hairSVG(w.t,COLORS[w.c].h);
+const HEAD_SVG=document.getElementById("head").outerHTML.replace(' id="head"',"");
+
+const $=id=>document.getElementById(id);
+const stage=$("stage"),wig=$("wig"),photo=$("photo"),head=$("head"),hint=$("hint");
+const size=$("size"),rot=$("rot");
+const toast=$("toast");let tt;
+function showToast(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove("show"),2800);}
+let st={x:0,y:0,s:1,r:0,f:1};
+let face=null;
+const hasPhoto=()=>photo.style.display==="block";
+const nis=n=>"₪"+n.toLocaleString("he-IL");
+
+function apply(){
+  wig.style.transform=`translate(calc(-50% + ${st.x}px), calc(-50% + ${st.y}px)) rotate(${st.r}deg) scale(${st.s*st.f},${st.s})`;
+  size.value=Math.round(st.s*100);rot.value=Math.round(st.r);
+}
+function renderWig(){
+  wig.innerHTML=wigSVG(cur);
+  $("nowOn").innerHTML="";
+  const b=document.createElement("b");b.textContent=wigName(cur);
+  const k=document.createElement("bdi");k.textContent=cur.sku;
+  $("nowOn").append("על התמונה: ",b," · ",k," · "+nis(cur.t.price));
+}
+function renderDetail(){
+  const t=cur.t;
+  $("dName").textContent=t.name;$("dDesc").textContent=`מק״ט ${cur.sku}\u200F · ${t.desc} · ${t.looks.map(k=>LOOKS[k]).join(", ")}`;
+  $("dPrice").textContent=nis(t.price);
+  $("dColor").textContent="גוון נבחר: "+COLORS[cur.c].n;
+  const fs=$("swatches");fs.querySelectorAll(".sw").forEach(e=>e.remove());
+  t.colors.forEach(i=>{
+    const c=COLORS[i],l=document.createElement("label");l.className="sw";
+    l.innerHTML=`<input type="radio" name="clr" value="${i}" ${i===cur.c?"checked":""} aria-label="${c.n}"><span style="background:${c.h}"></span>`;
+    l.querySelector("input").onchange=()=>select(wigFor(t.id,i));
+    fs.appendChild(l);
+  });
+}
+function select(w){cur=w;renderWig();renderDetail();syncCards();}
+
+/* ---------- photo in: selfie camera, gallery, live camera ---------- */
+function photoReady(){
+  photo.style.display="block";head.style.display="none";
+  face=findFace(photo);
+  requestAnimationFrame(()=>{autoFit(true);layoutMinis();});
+  updateAiState();
+}
+function loadFile(e){
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(stream)stopCam();
+  photo.onload=photoReady;
+  photo.src=URL.createObjectURL(f);e.target.value="";
+}
+$("gal").onchange=loadFile;
+function loadBlob(f){
+  if(!f||!/^image\//.test(f.type)){showToast("זו לא תמונה. נסי להעתיק את התמונה עצמה");return false;}
+  if(stream)stopCam();
+  photo.onload=photoReady;photo.src=URL.createObjectURL(f);
+  showToast("התמונה נקלטה");return true;
+}
+/* paste: works even where the app blocks the file picker */
+const pasteIn=$("pasteIn");
+function onPaste(e){
+  const items=[...((e.clipboardData&&e.clipboardData.items)||[])];
+  const it=items.find(i=>i.kind==="file"&&i.type.startsWith("image/"));
+  if(it){e.preventDefault();loadBlob(it.getAsFile());pasteIn.value="";pasteIn.blur();}
+  else if(e.target===pasteIn){e.preventDefault();showToast("לא נמצאה תמונה בהעתקה. העתיקי את התמונה עצמה ולא קישור");}
+}
+pasteIn.addEventListener("paste",onPaste);
+document.addEventListener("paste",e=>{if(e.target!==pasteIn)onPaste(e);});
+pasteIn.addEventListener("input",()=>{pasteIn.value="";});
+/* drag and drop on the stage (computer) */
+["dragenter","dragover"].forEach(ev=>stage.addEventListener(ev,e=>{e.preventDefault();stage.classList.add("drop");}));
+["dragleave","drop"].forEach(ev=>stage.addEventListener(ev,()=>stage.classList.remove("drop")));
+stage.addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)loadBlob(f);});
+$("selfieIn").onchange=loadFile;
+
+const video=$("video"),bOpen=$("openCam"),bShoot=$("shoot"),bClose=$("closeCam"),camhelp=$("camhelp");
+const pol=document.permissionsPolicy||document.featurePolicy;
+const camOK=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!(pol&&pol.allowsFeature&&!pol.allowsFeature("camera"));
+let stream=null;
+function camUI(on){bOpen.hidden=on||!camOK;bShoot.hidden=!on;bClose.hidden=!on;}
+camUI(false);
+function stopCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
+  video.srcObject=null;video.style.display="none";camUI(false);
+  if(!hasPhoto())head.style.display="";
+}
+bOpen.onclick=()=>{
+  camhelp.hidden=true;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(sm=>{
+    stream=sm;video.srcObject=sm;video.style.display="block";
+    photo.style.display="none";head.style.display="none";camUI(true);
+    st={x:0,y:-10,s:1,r:0,f:1};apply();
+    hint.textContent="הביטי ישר למצלמה ולחצי צילום";hint.classList.remove("gone");
+  }).catch(()=>{stopCam();bOpen.hidden=true;camhelp.hidden=false;camhelp.scrollIntoView({block:"nearest",behavior:"smooth"});});
+};
+bClose.onclick=stopCam;
+bShoot.onclick=()=>{
+  const w=video.videoWidth,h=video.videoHeight;if(!w)return;
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");x.translate(w,0);x.scale(-1,1);x.drawImage(video,0,0,w,h);
+  stopCam();
+  photo.onload=photoReady;
+  photo.src=c.toDataURL("image/jpeg",.9);
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&stream)stopCam();});
+$("auto").onclick=()=>{
+  if(!hasPhoto()){showToast("קודם צלמי סלפי או העלי תמונה");return;}
+  autoFit(true);
+};
+
+/* ---- automatic face finding (runs fully on the device) ---- */
+function findFace(img){
+  const iw=img.naturalWidth,ih=img.naturalHeight;
+  const W=180,H=Math.max(1,Math.round(ih*W/iw));
+  const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,0,0,W,H);
+  const px=ctx.getImageData(0,0,W,H).data;
+  let raw=new Uint8Array(W*H);
+  for(let i=0,p=0;i<W*H;i++,p+=4){
+    const r=px[p],g=px[p+1],b=px[p+2];
+    const y=.299*r+.587*g+.114*b;
+    const cb=128-.168736*r-.331264*g+.5*b;
+    const cr=128+.5*r-.418688*g-.081312*b;
+    raw[i]=(y>45&&cb>=77&&cb<=127&&cr>=134&&cr<=175&&r>g)?1:0;
+  }
+  const m=new Uint8Array(W*H);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+    let s=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)s+=raw[(y+dy)*W+x+dx];
+    m[y*W+x]=s>=5?1:0;
+  }
+  const lab=new Int32Array(W*H);let n=0,best=null;
+  const stack=new Int32Array(W*H);
+  for(let i=0;i<W*H;i++){
+    if(!m[i]||lab[i])continue;
+    n++;let sp=0,area=0,sx=0,sy=0;stack[sp++]=i;lab[i]=n;
+    while(sp){
+      const j=stack[--sp],x=j%W,y=(j/W)|0;area++;sx+=x;sy+=y;
+      const nb=[j-1,j+1,j-W,j+W];
+      for(const k of nb){
+        if(k<0||k>=W*H)continue;
+        if((k===j-1&&x===0)||(k===j+1&&x===W-1))continue;
+        if(m[k]&&!lab[k]){lab[k]=n;stack[sp++]=k;}
+      }
+    }
+    if(area<W*H*.012)continue;
+    const cx=sx/area,cy=sy/area;
+    const dist=Math.hypot((cx-W/2)/W,(cy-H*.45)/H);
+    const score=area*Math.max(.05,1-dist*1.8);
+    if(!best||score>best.score)best={id:n,score};
+  }
+  if(!best)return null;
+  const cnt=new Int32Array(H),sumx=new Float64Array(H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(lab[y*W+x]===best.id){cnt[y]++;sumx[y]+=x;}
+  let y0=0;while(y0<H&&cnt[y0]<3)y0++;
+  if(y0>=H)return null;
+  let maxW=0,rowW=y0;
+  for(let y=y0;y<Math.min(H,y0+Math.round(W*.9));y++){
+    if(cnt[y]>maxW){maxW=cnt[y];rowW=y;}
+    if(y-y0>maxW*1.5&&maxW>0)break;
+  }
+  if(maxW<W*.08)return null;
+  let y1=-1;
+  for(let y=rowW+1;y<H;y++){
+    if(y-y0>maxW*.95&&cnt[y]<maxW*.72){y1=y;break;}
+  }
+  const minH=maxW*1.05,maxH=maxW*1.6;
+  if(y1<0||y1-y0>maxH)y1=y0+maxW*1.35;
+  if(y1-y0<minH)y1=y0+minH;
+  y1=Math.min(y1,H-1);
+  let a=0,mx=0,my=0;
+  for(let y=y0;y<=y1;y++)for(let x=0;x<W;x++)if(lab[y*W+x]===best.id){a++;mx+=x;my+=y;}
+  if(!a)return null;
+  mx/=a;my/=a;
+  let m20=0,m02=0,m11=0;
+  for(let y=y0;y<=y1;y++)for(let x=0;x<W;x++)if(lab[y*W+x]===best.id){const dx=x-mx,dy=y-my;m20+=dx*dx;m02+=dy*dy;m11+=dx*dy;}
+  let th=.5*Math.atan2(2*m11,m20-m02)*180/Math.PI;
+  let tilt=th>0?th-90:th+90;
+  if(m02<m20*1.15)tilt=0;
+  tilt=Math.max(-20,Math.min(20,tilt));
+  const f=iw/W;
+  return {top:y0*f,chin:y1*f,cx:mx*f,width:maxW*f,tilt};
+}
+
+
+
+/* where the wig sits on the photo inside a w x h box */
+function fitFor(w,h){
+  if(!face||!hasPhoto())return {x:0,y:-h*.02,s:1,r:0};
+  const iw=photo.naturalWidth,ih=photo.naturalHeight;
+  const c=Math.max(w/iw,h/ih),ox=(w-iw*c)/2,oy=(h-ih*c)/2;
+  const top=oy+face.top*c,chin=oy+face.chin*c,cx=ox+face.cx*c,fw=face.width*c;
+  const k=.6*((chin-top)/116)+.4*(fw/88);
+  const ppu=(.62*w)/200;
+  const s=Math.min(2.2,Math.max(.4,k/ppu));
+  const al=face.tilt*Math.PI/180;
+  const off=28*k,fcy=(top+chin)/2;
+  return {x:cx-off*Math.sin(al)-w/2,y:fcy+off*Math.cos(al)-h/2,s,r:face.tilt};
+}
+function autoFit(announce){
+  const r=stage.getBoundingClientRect();
+  const f=fitFor(r.width,r.height);
+  st={...f,f:st.f||1};apply();
+  if(!announce)return;
+  if(!face){showToast("לא זוהו פנים בבירור. מקמי את הפאה ידנית, או צלמי שוב באור טוב מול רקע בהיר");return;}
+  hint.textContent="הפאה הותאמה לפנים. אפשר לדייק בגרירה או בשתי אצבעות.";
+  hint.classList.remove("gone");setTimeout(()=>hint.classList.add("gone"),5000);
+}
+window.addEventListener("resize",()=>{if(hasPhoto())autoFit(false);layoutMinis();});
+
+size.oninput=()=>{st.s=size.value/100;apply();};
+rot.oninput=()=>{st.r=+rot.value;apply();};
+$("reset").onclick=()=>{st={x:0,y:0,s:1,r:0,f:1};apply();};
+$("flip").onclick=()=>{st.f*=-1;apply();};
+const cmp=$("compare");
+const hideOn=()=>stage.classList.add("hide-wig"),hideOff=()=>stage.classList.remove("hide-wig");
+cmp.addEventListener("pointerdown",hideOn);
+["pointerup","pointerleave","pointercancel"].forEach(ev=>cmp.addEventListener(ev,hideOff));
+cmp.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")hideOn();});
+cmp.addEventListener("keyup",hideOff);
+
+const pts=new Map();let base=null;
+function snapshot(){
+  const a=[...pts.values()];
+  base={st:{...st},a:a.map(p=>({...p}))};
+  if(a.length>=2){base.d=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y);base.ang=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x);base.mx=(a[0].x+a[1].x)/2;base.my=(a[0].y+a[1].y)/2;}
+}
+stage.addEventListener("pointerdown",e=>{stage.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});snapshot();hint.classList.add("gone");});
+stage.addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId))return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const a=[...pts.values()];
+  if(a.length===1){
+    st.x=base.st.x+(a[0].x-base.a[0].x);st.y=base.st.y+(a[0].y-base.a[0].y);
+  }else if(a.length>=2&&base.d){
+    const d=Math.hypot(a[1].x-a[0].x,a[1].y-a[0].y),ang=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x);
+    st.s=Math.min(2.2,Math.max(.4,base.st.s*d/base.d));
+    st.r=Math.min(35,Math.max(-35,base.st.r+(ang-base.ang)*180/Math.PI));
+    st.x=base.st.x+((a[0].x+a[1].x)/2-base.mx);st.y=base.st.y+((a[0].y+a[1].y)/2-base.my);
+  }
+  apply();
+});
+["pointerup","pointercancel"].forEach(ev=>stage.addEventListener(ev,e=>{pts.delete(e.pointerId);snapshot();}));
+stage.addEventListener("wheel",e=>{e.preventDefault();st.s=Math.min(2.2,Math.max(.4,st.s*Math.exp(-e.deltaY*.001)));apply();},{passive:false});
+stage.tabIndex=0;stage.setAttribute("aria-label","אזור ההדמיה. אפשר להזיז את הפאה בחיצים");
+stage.addEventListener("keydown",e=>{
+  const k={ArrowUp:[0,-4],ArrowDown:[0,4],ArrowLeft:[-4,0],ArrowRight:[4,0]}[e.key];
+  if(k){e.preventDefault();st.x+=k[0];st.y+=k[1];apply();}
+});
+
+
+/* ---------- cap size ---------- */
+const circ=$("circ"),sizeOut=$("sizeOut");
+function capSize(){return capFor(parseFloat(circ.value));}
+circ.oninput=()=>{
+  const c=capSize();sizeOut.innerHTML="";
+  if(!c){sizeOut.textContent=circ.value?"הזיני מספר בין 48 ל־62 ס״מ.":"בלי מדידה נמליץ על כיפה בינונית, המידה הנפוצה.";return;}
+  const b=document.createElement("span");b.className="ok";b.textContent="כיפה "+c.n;
+  sizeOut.append(b," ("+c.r+")");
+};
+function capLabel(){const c=capSize();return c?"כיפה "+c.n:"כיפה בינונית (כדאי למדוד)";}
+$("add").onclick=()=>showToast(`${wigName(cur)}, ${capLabel()}, נוספה לסל`);
+
+/* ---------- collection with filters ---------- */
+const FILTERS=[
+  {id:"look",lbl:"מראה",opts:[["all","הכל"],...Object.entries(LOOKS)]},
+  {id:"len",lbl:"אורך",opts:[["all","הכל"],["short","קצר"],["mid","בינוני"],["long","ארוך"]]},
+  {id:"tex",lbl:"מרקם",opts:[["all","הכל"],["0","חלק"],["1","גלי"],["2","מתולתל"]]},
+  {id:"fam",lbl:"גוון",opts:[["all","הכל"],["dark","שחור וכהה"],["brown","חום"],["light","בהיר"]]}
+];
+const flt={look:"all",len:"all",tex:"all",fam:"all",rec:false};
+let shown=12;
+const lenBand=cm=>cm<=32?"short":cm<=45?"mid":"long";
+function renderFilters(){
+  const box=$("filters");box.innerHTML="";
+  FILTERS.forEach(f=>{
+    const row=document.createElement("div");row.className="row";row.setAttribute("role","radiogroup");row.setAttribute("aria-label",f.lbl);
+    const l=document.createElement("span");l.className="lbl";l.textContent=f.lbl;row.append(l);
+    f.opts.forEach(([v,t])=>{
+      const c=document.createElement("label");c.className="chip";
+      c.innerHTML=`<input type="radio" name="f_${f.id}" value="${v}" ${flt[f.id]===v?"checked":""}><span>${t}</span>`;
+      c.querySelector("input").onchange=()=>{flt[f.id]=v;shown=12;renderCards();};
+      row.append(c);
+    });
+    box.append(row);
+  });
+  const row=document.createElement("div");row.className="row";row.id="recRow";row.hidden=!recommended.size;
+  const c=document.createElement("label");c.className="chip";
+  c.innerHTML=`<input type="checkbox" ${flt.rec?"checked":""}><span>רק מה שמומלץ לי</span>`;
+  c.querySelector("input").onchange=e=>{flt.rec=e.target.checked;shown=12;renderCards();};
+  row.append(c);box.append(row);
+}
+function filtered(){
+  return WIGS.filter(w=>(flt.look==="all"||w.t.looks.includes(flt.look))
+    &&(flt.len==="all"||lenBand(w.t.cm)===flt.len)
+    &&(flt.tex==="all"||String(w.t.wave)===flt.tex)
+    &&(flt.fam==="all"||COLORS[w.c].fam===flt.fam)
+    &&(!flt.rec||recommended.has(w.sku)))
+    .sort((a,b)=>(recommended.has(b.sku)-recommended.has(a.sku)));
+}
+function renderCards(){
+  const list=filtered(),box=$("cards");box.innerHTML="";
+  $("count").textContent=list.length===WIGS.length?`${WIGS.length} פאות בקולקציה`:`${list.length} פאות מתוך ${WIGS.length}`;
+  list.slice(0,shown).forEach(w=>{
+    const b=document.createElement("button");
+    b.className="card";b.type="button";b.dataset.sku=w.sku;b.setAttribute("aria-pressed",w===cur);
+    b.innerHTML=`<div class="thumb">${wigSVG(w)}</div>${recommended.has(w.sku)?'<i class="tag">מומלץ לך</i>':""}<b>${w.t.name}</b><span>${COLORS[w.c].n} · ${w.t.cm} ס״מ</span><span>${nis(w.t.price)}</span>`;
+    b.onclick=()=>select(w);
+    box.appendChild(b);
+  });
+  $("moreBtn").hidden=list.length<=shown;
+}
+function syncCards(){document.querySelectorAll(".card").forEach(c=>c.setAttribute("aria-pressed",c.dataset.sku===cur.sku));}
+$("moreBtn").onclick=()=>{shown+=12;renderCards();};
+
+/* ---------- questionnaire ---------- */
+function renderQuiz(){
+  const box=$("qs");box.innerHTML="";
+  QS.forEach(q=>{
+    const fs=document.createElement("fieldset");fs.className="q";
+    const lg=document.createElement("legend");lg.textContent=q.lbl;fs.append(lg);
+    if(q.sub){const p=document.createElement("p");p.className="sub";p.textContent=q.sub;fs.append(p);}
+    const ch=document.createElement("div");ch.className="chips";
+    q.opts.forEach((o,i)=>{
+      const c=document.createElement("label");c.className="chip";
+      const v=q.vals?q.vals[i]:o;
+      c.innerHTML=`<input type="${q.multi?"checkbox":"radio"}" name="q_${q.id}" value="${v}" ${q.multi||q.def===i?"checked":""}><span>${o}</span>`;
+      ch.append(c);
+    });
+    fs.append(ch);box.append(fs);
+  });
+}
+function answers(){
+  const a={};
+  QS.forEach(q=>{
+    const on=[...document.querySelectorAll(`input[name="q_${q.id}"]:checked`)].map(i=>i.value);
+    a[q.id]=q.multi?on:(on[0]||"");
+  });
+  if(!a.looks.length)a.looks=Object.keys(LOOKS);
+  return a;
+}
+
+/* ---------- recommendations without AI (questionnaire only) ---------- */
+function pickColor(t,a,undertone){
+  const fam=a.color==="כהה יותר"?["dark"]:a.color==="בהיר יותר"?["light","brown"]:["brown","dark"];
+  const ok=t.colors.filter(c=>fam.includes(COLORS[c].fam));
+  const pool=ok.length?ok:t.colors;
+  const u=undertone&&pool.find(c=>COLORS[c].u===undertone);
+  return u!=null?u:pool[0];
+}
+function localRecommend(a){
+  const used=new Set();
+  const budgetMax={"עד ₪3,500":3500,"₪3,500–4,500":4500}[a.budget]||1e9;
+  const budgetMin=a.budget==="מעל ₪4,500"?4500:0;
+  return a.looks.map(look=>{
+    const scored=T.map(t=>{
+      let s=t.looks.includes(look)?6:0;
+      const lb=lenBand(t.cm),want={"קצר":"short","בינוני":"mid","ארוך":"long"}[a.len];
+      if(want)s+=lb===want?3:-2;
+      const tx={"חלק":0,"גלי":1,"מתולתל":2}[a.tex];
+      if(tx!=null)s+=t.wave===tx?3:-1;
+      if(a.bang==="עם פוני")s+=t.bang!=="none"?2:-2;
+      if(a.bang==="בלי פוני")s+=t.bang==="none"?2:-2;
+      if(t.price>budgetMax||t.price<budgetMin)s-=8;
+      if(a.use==="ספורט ופעילות"&&t.looks.includes("sporty"))s+=2;
+      if(a.use==="שבת ואירועים"&&t.looks.includes("elegant"))s+=2;
+      if(a.use==="עבודה"&&t.looks.includes("serious"))s+=2;
+      if(used.has(t.id))s-=5;
+      return {t,s};
+    }).sort((x,y)=>y.s-x.s).slice(0,2);
+    scored.forEach(x=>used.add(x.t.id));
+    return {look,picks:scored.map(x=>({w:wigFor(x.t.id,pickColor(x.t,a)),why:""}))};
+  });
+}
+
+/* ---------- AI stylist ---------- */
+const go=$("go"),stop=$("stop"),aiStatus=$("aiStatus"),photoState=$("photoState");
+const inspoBox=$("inspo"),inspoIn=$("inspoIn"),inspoAdd=$("inspoAdd");
+let aiOn=false,busy=false,ctl=null,inspo=[];
+const maxImgs=5;
+const mediaOK=["image/jpeg","image/png","image/webp"];
+function setStatus(msg,dots,err){
+  aiStatus.textContent=msg;aiStatus.classList.toggle("err",!!err);
+  if(dots){const d=document.createElement("span");d.className="dots";aiStatus.append(d);}
+}
+function updateAiState(){
+  if(hasPhoto()){photoState.innerHTML="";const b=document.createElement("span");b.className="ok";b.textContent="✓ התמונה מוכנה.";photoState.append(b," עכשיו סמני מה שמתאים לך. כל השאלות לא חובה.");}
+  go.disabled=busy;
+  inspoAdd.hidden=!aiOn||inspo.length>=maxImgs-1;
+  inspoBox.closest("fieldset").hidden=!aiOn;
+}
+function renderInspo(){
+  inspoBox.querySelectorAll("figure").forEach(f=>{URL.revokeObjectURL(f.dataset.u);f.remove();});
+  inspo.forEach((f,i)=>{
+    const fig=document.createElement("figure"),u=URL.createObjectURL(f);fig.dataset.u=u;
+    const im=document.createElement("img");im.src=u;im.alt="תמונת השראה "+(i+1);
+    const x=document.createElement("button");x.type="button";x.textContent="×";x.setAttribute("aria-label","הסרת תמונת השראה "+(i+1));
+    x.onclick=()=>{inspo.splice(i,1);renderInspo();};
+    fig.append(im,x);inspoBox.insertBefore(fig,inspoAdd);
+  });
+  updateAiState();
+}
+inspoIn.onchange=()=>{
+  const room=Math.max(0,maxImgs-1-inspo.length);
+  const files=[...inspoIn.files].filter(f=>mediaOK.includes(f.type));
+  if(files.length<inspoIn.files.length)showToast("אפשר להעלות רק תמונות JPG, PNG או WEBP");
+  inspo.push(...files.slice(0,room));
+  if(files.length>room)showToast("אפשר לצרף עד "+(maxImgs-1)+" תמונות השראה");
+  inspoIn.value="";renderInspo();
+};
+function toJpeg(src){
+  return new Promise((res,rej)=>{
+    const draw=img=>{
+      const iw=img.naturalWidth,ih=img.naturalHeight,k=Math.min(1,1400/Math.max(iw,ih));
+      const c=document.createElement("canvas");c.width=Math.round(iw*k);c.height=Math.round(ih*k);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      res({type:"image/jpeg",data:c.toDataURL("image/jpeg",.88).split(",")[1]});
+    };
+    if(src instanceof HTMLImageElement)return draw(src);
+    const u=URL.createObjectURL(src),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(u);draw(im);};im.onerror=rej;im.src=u;
+  });
+}
+const ERR={
+  bad_image:"אחת התמונות לא נקלטה. נסי תמונה אחרת, JPG או PNG.",
+  upstream_error:"שירות הניתוח לא זמין כרגע. נסי שוב בעוד רגע.",
+  incomplete:"התשובה לא התקבלה במלואה. נסי שוב.",
+  rate_limited:"יותר מדי בקשות כרגע. נסי שוב בעוד כמה דקות.",
+  session_expired:"צריך להתחבר מחדש ל־Claude ואז לנסות שוב.",
+  image_rejected:"אחת התמונות לא נקלטה. נסי תמונה אחרת, JPG או PNG.",
+  refused:"לא הצלחנו לנתח את התמונה הזו. נסי תמונה אחרת, מלפנים ובאור טוב.",
+  invalid_json:"התשובה לא התקבלה כמו שצריך. נסי שוב.",
+  empty_completion:"לא התקבלה תשובה. נסי שוב.",
+  prompt_too_large:"הבקשה גדולה מדי. הסירי חלק מתמונות ההשראה ונסי שוב."
+};
+
+function normalize(data,a){
+  const used=new Set();
+  const looks=(Array.isArray(data.looks)?data.looks:[]).filter(l=>l&&LOOKS[l.look]&&a.looks.includes(l.look)).map(l=>({
+    look:l.look,
+    picks:(Array.isArray(l.picks)?l.picks:[]).map(p=>{
+      const t=TMAP[String(p&&p.t)];if(!t)return null;
+      let c=Number(p.c);
+      if(!t.colors.includes(c))c=pickColor(t,a,data.profile&&data.profile.undertone);
+      const w=wigFor(t.id,c);if(!w||used.has(w.sku))return null;
+      used.add(w.sku);return {w,why:String(p.whyHe||"")};
+    }).filter(Boolean).slice(0,2)
+  })).filter(l=>l.picks.length);
+  return looks;
+}
+
+go.onclick=async()=>{
+  if(busy)return;
+  const a=answers();
+  if(!aiOn||!hasPhoto()){
+    showResult(null,localRecommend(a));
+    setStatus(!hasPhoto()?"ההמלצות לפי השאלון בלבד. צלמי סלפי כדי לקבל גם ניתוח של הפנים והגוון."
+      :"ניתוח התמונה לא זמין כרגע. ההמלצות כאן לפי השאלון בלבד.");
+    return;
+  }
+  busy=true;updateAiState();stop.hidden=false;
+  setStatus("מנתחת צורת פנים, גוון עור, צבע עיניים ותשובות השאלון. זה לוקח עד דקה",true);
+  ctl=new AbortController();
+  try{
+    const body={answers:a,circumference:parseFloat(circ.value)||null,selfie:await toJpeg(photo),inspo:await Promise.all(inspo.map(toJpeg))};
+    const r=await fetch("api/stylist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal});
+    const data=await r.json().catch(()=>({error:"upstream_error"}));
+    if(data.error==="no_face"){setStatus("לא הצלחנו לראות את הפנים בבירור. צלמי שוב מלפנים, באור טוב.",false,true);return;}
+    if(!r.ok||data.error){
+      if(data.error==="ai_disabled"){aiOn=false;showResult(null,localRecommend(a));setStatus("ניתוח התמונה לא זמין כרגע. ההמלצות כאן לפי השאלון בלבד.");return;}
+      setStatus(ERR[data.error]||"משהו השתבש בחיבור. נסי שוב.",false,true);return;
+    }
+    const looks=normalize(data,a);
+    /* top up any look that came back with fewer than 2 valid picks */
+    const local=localRecommend(a),have=new Set(looks.flatMap(l=>l.picks.map(p=>p.w.sku)));
+    a.looks.forEach(k=>{
+      let l=looks.find(x=>x.look===k);
+      if(!l){l={look:k,picks:[]};looks.push(l);}
+      for(const p of (local.find(x=>x.look===k)||{picks:[]}).picks){
+        if(l.picks.length>=2)break;
+        if(!have.has(p.w.sku)){l.picks.push(p);have.add(p.w.sku);}
+      }
+    });
+    looks.sort((x,y)=>a.looks.indexOf(x.look)-a.looks.indexOf(y.look));
+    if(!looks.some(l=>l.picks.length)){setStatus(ERR.invalid_json,false,true);return;}
+    showResult(data,looks);setStatus("");
+  }catch(e){
+    if(e&&e.name==="AbortError"){setStatus("הניתוח נעצר.");return;}
+    setStatus("אין חיבור לשרת. בדקי את האינטרנט ונסי שוב.",false,true);
+  }finally{
+    busy=false;stop.hidden=true;ctl=null;updateAiState();
+  }
+};
+stop.onclick=()=>{if(ctl)ctl.abort();};
+
+/* ---------- results: each look shown on her own photo ---------- */
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function tryOn(w){
+  select(w);
+  if(hasPhoto())autoFit(false);
+  if(window.matchMedia("(max-width:859px)").matches)$("tryon").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function miniCard(w,why){
+  const b=el("button","mini");b.type="button";
+  const pv=el("div","pv");
+  if(hasPhoto()){const im=el("img");im.src=photo.src;im.alt="";pv.append(im);}
+  else pv.insertAdjacentHTML("beforeend",HEAD_SVG);
+  const fig=el("div","fig");fig.innerHTML=wigSVG(w);pv.append(fig);
+  b.append(pv,el("b",null,wigName(w)),el("span","meta",`${w.t.cm} ס״מ · ${nis(w.t.price)}`));
+  if(why)b.append(el("p",null,why));
+  b.append(el("span","try","מדידה בגדול ←"));
+  b.setAttribute("aria-label",`${wigName(w)}, ${nis(w.t.price)}. מדידה על התמונה הגדולה`);
+  b.onclick=()=>tryOn(w);
+  return b;
+}
+function layoutMinis(){
+  document.querySelectorAll(".mini .pv").forEach(pv=>{
+    const r=pv.getBoundingClientRect();if(!r.width)return;
+    const f=fitFor(r.width,r.height);
+    pv.querySelector(".fig").style.transform=`translate(calc(-50% + ${f.x}px), calc(-50% + ${f.y}px)) rotate(${f.r}deg) scale(${f.s})`;
+  });
+}
+function showResult(data,looks){
+  const res=$("result");res.innerHTML="";
+  const facts=el("div","facts");
+  const row=(k,v)=>{if(!v)return;const d=el("div");d.append(el("span","k",k+": "),String(v));facts.append(d);};
+  const p=(data&&data.profile)||{};
+  row("צורת פנים",p.faceShapeHe);row("מבנה הפנים",p.faceWidthHe);row("גוון עור",p.skinHe);
+  row("צבע עיניים",p.eyesHe);row("שיער וגבות",p.hairHe);row("מידת כיפה",capLabel());
+  if(data&&data.styleHe){const s=el("div","style");s.append(el("b",null,"הסגנון שמתאים לך: "),String(data.styleHe));facts.append(s);}
+  res.append(facts);
+  looks.forEach(l=>{
+    const sec=el("section","look");sec.append(el("h3",null,LOOKS[l.look]));
+    const g=el("div","looks-grid");l.picks.forEach(pk=>g.append(miniCard(pk.w,pk.why)));
+    sec.append(g);res.append(sec);
+  });
+  if(data&&data.tipHe){const t=el("p","tip");t.append(el("b",null,"טיפ: "),String(data.tipHe));res.append(t);}
+  recommended=new Set(looks.flatMap(l=>l.picks.map(pk=>pk.w.sku)));
+  $("resultBox").hidden=false;
+  renderFilters();renderCards();
+  requestAnimationFrame(layoutMinis);
+  tryOn(looks[0].picks[0].w);
+  if(!window.matchMedia("(max-width:859px)").matches)$("resultBox").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+/* ---------- start ---------- */
+fetch("api/health").then(r=>r.ok?r.json():{}).then(h=>{aiOn=!!h.ai;updateAiState();}).catch(()=>{});
+
+renderQuiz();renderFilters();renderCards();renderWig();renderDetail();apply();updateAiState();
+setTimeout(()=>hint.classList.add("gone"),6000);
+})();
+
+</script>
+</body>
+</html>
