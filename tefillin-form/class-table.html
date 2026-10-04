@@ -1,0 +1,295 @@
+<title>לוח הנחת תפילין – הכיתה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap">
+<style>
+/* Layout: header, add-student strip, then one table sorted by tefillin date */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --ink: #1d2433;
+  --muted: #5b6475;
+  --line: #d9dde5;
+  --accent: #2f3f6b;
+  --accent-soft: #e6eaf4;
+  --warn: #8a4b0f;
+  --warn-soft: #fbefdf;
+  --past: #8b93a3;
+  --font-display: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --font-body: "Assistant", "Arial", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141821; --surface: #1c2230; --ink: #e8ebf2; --muted: #a2aabb; --line: #2f3747;
+    --accent: #9fb2e6; --accent-soft: #263150; --warn: #f0b37a; --warn-soft: #3a2a18; --past: #6c7486;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141821; --surface: #1c2230; --ink: #e8ebf2; --muted: #a2aabb; --line: #2f3747;
+  --accent: #9fb2e6; --accent-soft: #263150; --warn: #f0b37a; --warn-soft: #3a2a18; --past: #6c7486;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding: 28px 16px 48px;
+}
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.2; margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); margin: 4px 0 0; }
+.status { color: var(--muted); font-size: .9rem; }
+.status.err { color: var(--warn); font-weight: 600; }
+
+form {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px;
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+}
+.field { display: grid; gap: 4px; flex: 1 1 200px; min-width: 0; }
+label { font-weight: 700; font-size: .92rem; }
+.preview { color: var(--accent); font-size: .85rem; min-height: 1.3em; }
+input {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; width: 100%;
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--accent); color: var(--surface); border: 0; border-radius: 8px; padding: 9px 18px;
+}
+button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+button.del { background: transparent; color: var(--muted); border: 0; padding: 4px 8px; font-weight: 600; }
+button.del.confirm { color: var(--warn); }
+button:disabled { opacity: .5; cursor: default; }
+.formmsg { flex-basis: 100%; color: var(--warn); font-size: .9rem; margin: 0; min-height: 0; }
+.formmsg:empty { display: none; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.count { font-weight: 700; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; min-width: 720px; }
+th, td { text-align: right; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .82rem; color: var(--muted); font-weight: 700; letter-spacing: .02em; background: var(--accent-soft); }
+tbody tr:last-child td { border-bottom: 0; }
+td.num { color: var(--muted); font-variant-numeric: tabular-nums; width: 2.5em; }
+td.name { font-weight: 700; }
+td.heb { font-family: var(--font-display); font-size: 1.08rem; color: var(--accent); }
+td.greg { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.small { display: block; color: var(--muted); font-size: .82rem; font-family: var(--font-body); }
+.chip { display: inline-block; font-size: .78rem; font-weight: 700; padding: 1px 8px; border-radius: 99px; white-space: nowrap; }
+.chip.soon { background: var(--accent-soft); color: var(--accent); }
+.chip.shabbat { background: var(--warn-soft); color: var(--warn); }
+.chip.done { color: var(--past); border: 1px solid var(--line); }
+tr.past td { color: var(--past); }
+tr.past td.heb { color: var(--past); }
+.empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+.copied { color: var(--muted); font-size: .9rem; }
+textarea#copyText { position: absolute; inset-inline-start: -9999px; }
+</style>
+
+<main dir="rtl" lang="he">
+  <header>
+    <h1>לוח הנחת תפילין – תלמידי הכיתה</h1>
+    <p class="sub">הנחת התפילין חודשיים עבריים לפני הבר מצווה · הטקס בת"ת בלבד</p>
+    <p class="status" id="status">טוען את הרשימה…</p>
+  </header>
+
+  <form id="addForm" novalidate>
+    <div class="field">
+      <label for="sName">שם התלמיד</label>
+      <input id="sName" type="text" autocomplete="off" placeholder="שם פרטי ושם משפחה">
+      <span class="preview"></span>
+    </div>
+    <div class="field">
+      <label for="sBm">תאריך בר מצווה (לועזי)</label>
+      <input id="sBm" type="date">
+      <span class="preview" id="bmPreview"></span>
+    </div>
+    <button type="submit" id="addBtn">הוספה לרשימה</button>
+    <p class="formmsg" id="formMsg"></p>
+  </form>
+
+  <div class="bar">
+    <span class="count" id="count"></span>
+    <span>
+      <button type="button" class="ghost" id="copyBtn">העתקת הרשימה</button>
+      <span class="copied" id="copied"></span>
+    </span>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>שם התלמיד</th>
+          <th>הנחת תפילין – עברי</th>
+          <th>הנחת תפילין – לועזי</th>
+          <th>בר מצווה</th>
+          <th>מצב</th>
+          <th><span hidden>מחיקה</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty">עדיין אין תלמידים ברשימה. הוסיפו שם ותאריך בר מצווה בטופס למעלה, והתאריך יחושב לבד.</div>
+  </div>
+  <textarea id="copyText" aria-hidden="true" tabindex="-1"></textarea>
+</main>
+
+<script>
+const HE_LONG = new Intl.DateTimeFormat("he-u-ca-hebrew", { dateStyle: "long", timeZone: "UTC" });
+const HE_NUM = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", timeZone: "UTC" });
+const GREG = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
+const WEEKDAY = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const DAY = 86400000;
+
+const hebDay = d => Number(HE_NUM.formatToParts(d).find(p => p.type === "day").value);
+const hebStr = d => HE_LONG.format(d);
+const gregStr = d => GREG.format(d);
+const parseISO = v => { const [y, m, d] = v.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+
+// Exactly two Hebrew months earlier: same day of the month, or the month's last day if it is shorter.
+function twoHebrewMonthsBefore(date) {
+  const target = hebDay(date);
+  let d = new Date(date.getTime());
+  let crossed = 0;
+  while (crossed < 2) {
+    if (hebDay(d) === 1) crossed++;
+    d = new Date(d.getTime() - DAY);
+  }
+  while (hebDay(d) > target) d = new Date(d.getTime() - DAY);
+  return d;
+}
+
+function todayUTC() { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()); }
+
+const $ = id => document.getElementById(id);
+let db = null;
+let students = []; // {id, name, bm}
+let pendingDelete = null;
+
+function computed(s) {
+  const bm = parseISO(s.bm);
+  const tf = twoHebrewMonthsBefore(bm);
+  return { ...s, bmDate: bm, tf };
+}
+
+function render() {
+  const list = students.map(computed).sort((a, b) => a.tf - b.tf || a.name.localeCompare(b.name, "he"));
+  const body = $("rows");
+  body.textContent = "";
+  $("empty").hidden = list.length > 0;
+  $("count").textContent = list.length ? list.length + " תלמידים ברשימה" : "";
+  const today = todayUTC();
+
+  list.forEach((s, i) => {
+    const tr = document.createElement("tr");
+    const days = Math.round((s.tf.getTime() - today) / DAY);
+    if (days < 0) tr.className = "past";
+    const cell = (cls, text, small) => {
+      const td = document.createElement("td");
+      if (cls) td.className = cls;
+      td.textContent = text;
+      if (small) { const sp = document.createElement("span"); sp.className = "small"; sp.textContent = small; td.append(sp); }
+      tr.append(td);
+      return td;
+    };
+    cell("num", String(i + 1));
+    cell("name", s.name);
+    cell("heb", hebStr(s.tf), "יום " + WEEKDAY[s.tf.getUTCDay()]);
+    cell("greg", gregStr(s.tf));
+    cell("", hebStr(s.bmDate), gregStr(s.bmDate));
+
+    const st = cell("", "");
+    const chips = [];
+    if (s.tf.getUTCDay() === 6) chips.push(["shabbat", "חל בשבת – לתאם מועד"]);
+    if (days < 0) chips.push(["done", "עבר"]);
+    else if (days === 0) chips.push(["soon", "היום"]);
+    else if (days <= 30) chips.push(["soon", "בעוד " + days + " ימים"]);
+    chips.forEach(([c, t]) => { const sp = document.createElement("span"); sp.className = "chip " + c; sp.textContent = t; st.append(sp, " "); });
+
+    const delTd = cell("", "");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "del" + (pendingDelete === s.id ? " confirm" : "");
+    btn.textContent = pendingDelete === s.id ? "למחוק? לחצו שוב" : "מחיקה";
+    btn.addEventListener("click", () => onDelete(s.id));
+    delTd.append(btn);
+    body.append(tr);
+  });
+}
+
+async function onDelete(id) {
+  if (pendingDelete !== id) { pendingDelete = id; render(); return; }
+  pendingDelete = null;
+  if (db) {
+    try { await db.collection("students").doc(id).delete(); }
+    catch (e) { setStatus("המחיקה לא נשמרה. נסו שוב.", true); }
+  } else {
+    students = students.filter(s => s.id !== id);
+    render();
+  }
+}
+
+function setStatus(text, err) { $("status").textContent = text; $("status").className = "status" + (err ? " err" : ""); }
+
+$("sBm").addEventListener("input", () => {
+  const v = $("sBm").value;
+  if (!v) { $("bmPreview").textContent = ""; return; }
+  const tf = twoHebrewMonthsBefore(parseISO(v));
+  $("bmPreview").textContent = "בר מצווה " + hebStr(parseISO(v)) + " ← תפילין " + hebStr(tf);
+});
+
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("sName").value.trim();
+  const bm = $("sBm").value;
+  if (!name || !bm) { $("formMsg").textContent = "יש למלא שם תלמיד ותאריך בר מצווה."; return; }
+  $("formMsg").textContent = "";
+  $("addBtn").disabled = true;
+  try {
+    if (db) {
+      await db.collection("students").add({ name, bm, addedAt: new Date().toISOString() });
+    } else {
+      students.push({ id: "local-" + Date.now(), name, bm });
+      render();
+    }
+    $("sName").value = ""; $("sBm").value = ""; $("bmPreview").textContent = "";
+    $("sName").focus();
+  } catch (err) {
+    $("formMsg").textContent = err && err.code === "quota_exceeded"
+      ? "הרשימה מלאה. מחקו שורות ישנות ונסו שוב."
+      : "התלמיד לא נשמר. ייתכן שאין לכם הרשאת עריכה לרשימה הזו.";
+  } finally {
+    $("addBtn").disabled = false;
+  }
+});
+
+$("copyBtn").addEventListener("click", () => {
+  const list = students.map(computed).sort((a, b) => a.tf - b.tf);
+  if (!list.length) { $("copied").textContent = "הרשימה ריקה."; return; }
+  const text = ["זמני הנחת תפילין – תלמידי הכיתה", ""].concat(list.map((s, i) =>
+    (i + 1) + ". " + s.name + " – יום " + WEEKDAY[s.tf.getUTCDay()] + ", " + hebStr(s.tf) + " (" + gregStr(s.tf) + ")"
+  )).concat(["", "טקס הנחת התפילין נעשה בת\"ת. לא ניתן להזמין חברים לבית הכנסת – רק בת\"ת."]).join("\n");
+  const done = () => { $("copied").textContent = "הועתק"; };
+  const fallback = () => {
+    const t = $("copyText"); t.value = text; t.select();
+    try { document.execCommand("copy"); done(); } catch (e) { $("copied").textContent = "לא ניתן להעתיק"; }
+  };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+});
+
+render();
+
+(async () => {
+  const handle = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  if (!handle) { setStatus("השמירה אינה זמינה כאן – הרשימה תימחק בסגירת הדף.", true); return; }
+  db = handle;
+  db.collection("students").onSnapshot(snap => {
+    students = snap.docs.map(d => { const x = d.data(); return { id: d.id, name: String(x.name || ""), bm: String(x.bm || "") }; })
+      .filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s.bm));
+    setStatus("הרשימה נשמרת אוטומטית.");
+    render();
+  }, () => setStatus("החיבור לרשימה נותק. רעננו את הדף.", true));
+})();
+</script>
