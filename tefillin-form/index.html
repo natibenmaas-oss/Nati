@@ -1,0 +1,202 @@
+<title>תשאול הנחת תפילין</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap">
+<style>
+/* Layout: one narrow column — letter to parents, the form, then a summary card to send */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --ink: #1d2433;
+  --muted: #5b6475;
+  --line: #d9dde5;
+  --accent: #2f3f6b;
+  --accent-soft: #e6eaf4;
+  --warn: #8a4b0f;
+  --warn-soft: #fbefdf;
+  --font-display: "Frank Ruhl Libre", "David", "Times New Roman", serif;
+  --font-body: "Assistant", "Arial", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141821; --surface: #1c2230; --ink: #e8ebf2; --muted: #a2aabb; --line: #2f3747;
+    --accent: #9fb2e6; --accent-soft: #263150; --warn: #f0b37a; --warn-soft: #3a2a18;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141821; --surface: #1c2230; --ink: #e8ebf2; --muted: #a2aabb; --line: #2f3747;
+  --accent: #9fb2e6; --accent-soft: #263150; --warn: #f0b37a; --warn-soft: #3a2a18;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 17px; line-height: 1.6;
+  padding: 32px 16px 48px;
+}
+main { max-width: 560px; margin: 0 auto; display: grid; gap: 24px; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 2rem; line-height: 1.2;
+  margin: 0; text-wrap: balance;
+}
+.eyebrow { color: var(--muted); font-size: .9rem; letter-spacing: .02em; margin: 0 0 4px; }
+.letter p { margin: 0 0 10px; }
+.letter .note {
+  border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; font-weight: 600;
+}
+form { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 18px; }
+.field { display: grid; gap: 6px; }
+label { font-weight: 700; }
+.hint { color: var(--muted); font-size: .88rem; }
+input {
+  font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%;
+}
+input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hebrew-of { color: var(--accent); font-weight: 600; min-height: 1.6em; }
+
+.result { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; }
+.result h2 { font-family: var(--font-display); font-size: 1.35rem; margin: 0; }
+.rows { display: grid; gap: 10px; margin: 0; }
+.row { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: baseline; }
+.row dt { color: var(--muted); font-size: .92rem; }
+.row dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 0; }
+.row.key dd { font-family: var(--font-display); font-size: 1.25rem; color: var(--accent); }
+.alert { background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+.empty { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button {
+  font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--accent); color: var(--surface); border: 0; border-radius: 8px; padding: 10px 18px;
+}
+.copied { color: var(--muted); font-size: .9rem; }
+textarea#copyText { position: absolute; inset-inline-start: -9999px; }
+@media (max-width: 420px) { .row { grid-template-columns: 1fr; gap: 0; } h1 { font-size: 1.7rem; } }
+</style>
+
+<main dir="rtl" lang="he">
+  <header>
+    <p class="eyebrow">לכבוד הורי תלמידי הכיתה</p>
+    <h1>תשאול הנחת תפילין ובר מצווה</h1>
+  </header>
+
+  <section class="letter">
+    <p>הורים יקרים,</p>
+    <p>אני עושה רשימה מסודרת של זמני הנחת תפילין של כל תלמידי הכיתה, כדי שנדע להיערך עם זמני הלימודים וגם שזה יהיה ברור לכולם.</p>
+    <p class="note">טקס הנחת התפילין נעשה בת"ת. לא ניתן להזמין חברים לבית הכנסת – רק בת"ת.</p>
+    <p>נא למלא את הפרטים. תאריך הנחת התפילין מחושב אוטומטית – חודשיים עבריים בדיוק לפני הבר מצווה. בסיום יש ללחוץ "העתקה" ולשלוח אליי את הסיכום.</p>
+  </section>
+
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="name">שם התלמיד</label>
+      <input id="name" type="text" autocomplete="off" placeholder="שם פרטי ושם משפחה">
+    </div>
+    <div class="field">
+      <label for="bm">תאריך הבר מצווה (לועזי)</label>
+      <input id="bm" type="date">
+      <div class="hint">היום שבו הבן מגיע לגיל 13 לפי התאריך העברי.</div>
+      <div class="hebrew-of" id="bmHeb"></div>
+    </div>
+  </form>
+
+  <section class="result" aria-live="polite">
+    <h2>תאריך הנחת תפילין</h2>
+    <div id="out"><p class="empty">כאן יופיע התאריך לאחר בחירת תאריך הבר מצווה.</p></div>
+    <div class="actions">
+      <button type="button" id="copy">העתקה לשליחה</button>
+      <span class="copied" id="copied"></span>
+    </div>
+    <textarea id="copyText" aria-hidden="true" tabindex="-1"></textarea>
+  </section>
+</main>
+
+<script>
+const HE_LONG = new Intl.DateTimeFormat("he-u-ca-hebrew", { dateStyle: "long", timeZone: "UTC" });
+const HE_NUM = new Intl.DateTimeFormat("en-u-ca-hebrew", { day: "numeric", timeZone: "UTC" });
+const GREG = new Intl.DateTimeFormat("he-IL", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
+const WEEKDAY = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const DAY = 86400000;
+
+const hebDay = d => Number(HE_NUM.formatToParts(d).find(p => p.type === "day").value);
+const hebStr = d => HE_LONG.format(d);
+const gregStr = d => GREG.format(d);
+
+// Exactly two Hebrew months earlier: same day of the month, or the month's last day if it is shorter.
+function twoHebrewMonthsBefore(date) {
+  const target = hebDay(date);
+  let d = new Date(date.getTime());
+  let crossed = 0;
+  while (crossed < 2) {
+    if (hebDay(d) === 1) crossed++;
+    d = new Date(d.getTime() - DAY);
+  }
+  while (hebDay(d) > target) d = new Date(d.getTime() - DAY);
+  return d;
+}
+
+const $ = id => document.getElementById(id);
+let summary = "";
+
+function render() {
+  const name = $("name").value.trim();
+  const v = $("bm").value;
+  if (!v) {
+    $("bmHeb").textContent = "";
+    $("out").innerHTML = '<p class="empty">כאן יופיע התאריך לאחר בחירת תאריך הבר מצווה.</p>';
+    summary = "";
+    return;
+  }
+  const [y, m, dd] = v.split("-").map(Number);
+  const bm = new Date(Date.UTC(y, m - 1, dd));
+  const tf = twoHebrewMonthsBefore(bm);
+  $("bmHeb").textContent = "בתאריך עברי: " + hebStr(bm);
+
+  const day = WEEKDAY[tf.getUTCDay()];
+  const rows = [
+    ["שם התלמיד", name || "—", false],
+    ["בר מצווה", hebStr(bm) + " · " + gregStr(bm), false],
+    ["הנחת תפילין – עברי", "יום " + day + ", " + hebStr(tf), true],
+    ["הנחת תפילין – לועזי", gregStr(tf), true],
+  ];
+  const out = $("out");
+  out.textContent = "";
+  const dl = document.createElement("dl");
+  dl.className = "rows";
+  for (const [k, val, key] of rows) {
+    const r = document.createElement("div");
+    r.className = "row" + (key ? " key" : "");
+    const dt = document.createElement("dt"); dt.textContent = k;
+    const dd2 = document.createElement("dd"); dd2.textContent = val;
+    r.append(dt, dd2); dl.append(r);
+  }
+  out.append(dl);
+  if (tf.getUTCDay() === 6) {
+    const a = document.createElement("p");
+    a.className = "alert";
+    a.textContent = "התאריך חל בשבת – לא מניחים תפילין. נתאם יחד מועד אחר.";
+    out.append(a);
+  }
+  summary = [
+    "שם התלמיד: " + (name || "—"),
+    "תאריך בר מצווה: " + hebStr(bm) + " (" + gregStr(bm) + ")",
+    "הנחת תפילין – תאריך עברי: יום " + day + ", " + hebStr(tf),
+    "הנחת תפילין – תאריך לועזי: " + gregStr(tf),
+  ].join("\n");
+}
+
+$("name").addEventListener("input", render);
+$("bm").addEventListener("input", render);
+$("bm").addEventListener("change", render);
+
+$("copy").addEventListener("click", () => {
+  if (!summary) { $("copied").textContent = "יש לבחור קודם תאריך בר מצווה."; return; }
+  const done = () => { $("copied").textContent = "הועתק. אפשר להדביק ולשלוח."; };
+  const fallback = () => {
+    const t = $("copyText"); t.value = summary; t.select();
+    try { document.execCommand("copy"); done(); } catch (e) { $("copied").textContent = "לא ניתן להעתיק אוטומטית – סמנו את הטקסט והעתיקו."; }
+  };
+  try { navigator.clipboard.writeText(summary).then(done, fallback); } catch (e) { fallback(); }
+});
+
+render();
+</script>
